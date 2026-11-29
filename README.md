@@ -2,7 +2,7 @@
 
 A Raycast extension to quickly connect to servers over SSH, run saved commands, and view basic resource status.
 
-> **Status:** Planning. The features below describe the target first release and are not implemented yet.
+> **Status:** Phase 1 implementation in progress.
 
 ## Goal
 
@@ -12,15 +12,15 @@ Find and connect to a server with a shortcut, run saved commands safely, and see
 
 ### 1. Server profiles
 
-- Import servers from your existing OpenSSH config (`~/.ssh/config`).
-- Give servers short names (e.g. `prod`, `gpu-1`), tags, and favorites.
-- Connection settings come from your existing SSH configuration wherever possible. The extension does not keep its own connection settings.
+- Add server profiles with a name, host, username, port, and optional key files.
+- Private keys are copied into `~/.ssh/raycast-manager` with restrictive permissions.
+- Public keys are optional. Connection details are kept in Raycast encrypted local storage.
 
 ### 2. Quick connect
 
 - Search servers by name in Raycast.
 - The "Open in Terminal" action opens your system terminal:
-  - macOS: Terminal or iTerm
+- macOS: Terminal
   - Windows: Windows Terminal
 
 > **Note:** An open SSH session cannot be moved from one app to another. The extension opens a new connection with the same settings. If the server runs `tmux`, you can resume your work there.
@@ -50,15 +50,15 @@ The connection and terminal-opening flow will be verified separately on both ope
 
 ## Security and data storage
 
-- Private SSH keys are **not** copied into the extension's folder.
-- Keys and authentication stay in your OpenSSH configuration and key manager.
-- Server names, tags, and command templates are stored in Raycast's local encrypted storage.
+- Private SSH keys are copied into `~/.ssh/raycast-manager` (`0700` directory, `0600` private key).
+- Server profiles are stored in Raycast's encrypted local storage.
+- SSH passwords are not saved. OpenSSH prompts for key passphrases in Terminal.
 
 ## Roadmap
 
 | Phase | Scope |
 | ----- | ----- |
-| 1 | Import server list, search, open in terminal (macOS and Windows) |
+| 1 | Add server profiles, search, open in Terminal (macOS) |
 | 2 | CPU, RAM, and disk metrics on Linux servers; offline and failed-connection states |
 | 3 | Named commands, variable fields, preview before run, output display |
 | 4 | History graphs, alerts, GPU metrics, remote macOS/Windows metrics (if requested) |
@@ -86,7 +86,9 @@ npm run build   # compiles to dist/
 ├── assets/
 │   └── extension-icon.png   # 512x512 extension icon
 ├── src/
-│   └── index.tsx            # Template command for now
+│   ├── ssh.tsx              # Saved server list and connect action
+│   ├── add-server.tsx       # Add server form
+│   └── servers.ts           # Encrypted local storage helpers
 ├── package.json             # Extension manifest: commands, permissions, dependencies
 ├── tsconfig.json
 └── .eslintrc.json

@@ -1,8 +1,8 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
-  "name": "hello-world",
-  "title": "Hello World",
-  "description": "Başlangıç şablonu: Raycast eklentisi nasıl yazılır, gösterir.",
+  "name": "ssh-hub",
+  "title": "SSH Hub",
+  "description": "Kayıtlı SSH sunucularını yönet ve bağlan.",
   "icon": "extension-icon.png",
   "author": "haluk_rahat",
   "categories": [
@@ -10,13 +10,8 @@
   ],
   "license": "MIT",
   "commands": [
-    {
-      "name": "index",
-      "title": "Hello World",
-      "subtitle": "Örnek",
-      "description": "Basit bir liste gösterir.",
-      "mode": "view"
-    }
+    { "name": "ssh", "title": "SSH", "subtitle": "Kayıtlı Sunucular", "description": "Kayıtlı sunucuya bağlan", "mode": "view" },
+    { "name": "add-server", "title": "Sunucu Ekle", "description": "SSH sunucusu kaydet", "mode": "view" }
   ],
   "dependencies": {
     "@raycast/api": "^1.94.0",
