@@ -10,8 +10,21 @@
   ],
   "license": "MIT",
   "commands": [
-    { "name": "ssh", "title": "SSH", "subtitle": "Kayıtlı Sunucular", "description": "Kayıtlı sunucuya bağlan", "mode": "view" },
-    { "name": "add-server", "title": "Sunucu Ekle", "description": "SSH sunucusu kaydet", "mode": "view" }
+    {
+      "name": "ssh",
+      "title": "SSH",
+      "subtitle": "Kayıtlı Sunucular",
+      "description": "Kayıtlı sunucuya bağlan",
+      "mode": "view",
+      "icon": "ssh-server.png"
+    },
+    {
+      "name": "add-server",
+      "title": "Sunucu Ekle",
+      "description": "SSH sunucusu kaydet",
+      "mode": "view",
+      "icon": "server-add.png"
+    }
   ],
   "dependencies": {
     "@raycast/api": "^1.94.0",

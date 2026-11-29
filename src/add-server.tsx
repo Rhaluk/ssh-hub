@@ -57,7 +57,7 @@ export default function AddServer() {
   return (
     <Form
       navigationTitle="Add SSH Server"
-      actions={<ActionPanel><Action.SubmitForm title="Save Server" icon={Icon.SaveDocument} onSubmit={handleSubmit} /></ActionPanel>}
+      actions={<ActionPanel><Action.SubmitForm title="Save Server" icon="server-add.png" onSubmit={handleSubmit} /></ActionPanel>}
     >
       <Form.Description text="Connection details are stored in Raycast's encrypted local storage. A selected private key is copied to ~/.ssh/raycast-manager with owner-only permissions." />
       <Form.TextField id="name" title="Server Name" placeholder="Production" />

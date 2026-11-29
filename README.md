@@ -100,3 +100,9 @@ npm run build   # compiles to dist/
 - [Create your first extension](https://developers.raycast.com/basics/create-your-first-extension)
 - [Raycast security information](https://developers.raycast.com/information/security)
 - [Raycast Extensions repository](https://github.com/raycast/extensions) (examples)
+
+
+## Icons
+
+- `mdi:server` and `mdi:server-plus` from Iconify / Material Design Icons (Pictogrammers), Apache-2.0.
+- Sources: https://icon-sets.iconify.design/mdi/server/ and https://icon-sets.iconify.design/mdi/server-plus/

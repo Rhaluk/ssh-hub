@@ -31,9 +31,9 @@ export default function SSH() {
   return (
     <List isLoading={loading} searchBarPlaceholder="Filter saved SSH servers...">
       {servers.map((server) => (
-        <List.Item key={server.id} title={server.name} subtitle={`${server.username}@${server.host}:${server.port}`} icon={Icon.Terminal} actions={
+        <List.Item key={server.id} title={server.name} subtitle={`${server.username}@${server.host}:${server.port}`} icon="ssh-server.png" actions={
           <ActionPanel>
-            <Action title="Connect in Terminal" icon={Icon.Terminal} onAction={() => connect(server)} />
+            <Action title="Connect in Terminal" icon="ssh-server.png" onAction={() => connect(server)} />
             <Action title="Delete Server" icon={Icon.Trash} style={Action.Style.Destructive} onAction={() => void deleteServer(server)} />
           </ActionPanel>
         } />
