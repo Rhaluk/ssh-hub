@@ -1,44 +1,41 @@
-import { Action, ActionPanel, Alert, confirmAlert, Icon, List, showToast, Toast } from "@raycast/api";
+import { Action, ActionPanel, Alert, confirmAlert, Form, Icon, List, showToast, Toast, useNavigation, Detail } from "@raycast/api";
 import { spawn } from "node:child_process";
-import { getServers, removeServer, Server } from "./servers";
 import { useEffect, useState } from "react";
+import { getServers, removeServer, Server } from "./servers";
 
-function connect(server: Server) {
-  const args = ["-p", String(server.port)];
-  if (server.identityFile) args.push("-i", server.identityFile);
+function sshArgs(server: Server, remoteCommand?: string) {
+  const args = ["-p", String(server.port), "-o", "ConnectTimeout=10"];
+  if (server.identityFile) args.push("-i", server.identityFile, "-o", "IdentitiesOnly=yes");
   args.push(`${server.username}@${server.host}`);
-  const command = `ssh ${args.map((arg) => `'${arg.replaceAll("'", "'\\''")}'`).join(" ")}`;
-  const appleScript = `tell application "Terminal" to do script "${command.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-  const child = spawn("/usr/bin/osascript", ["-e", appleScript], { detached: true, stdio: "ignore" });
-  child.on("error", (error) => void showToast({ style: Toast.Style.Failure, title: "Could not open Terminal", message: error.message }));
-  child.unref();
+  if (remoteCommand) args.push(remoteCommand);
+  return args;
 }
-
+function openTerminal(server: Server) {
+  const args = sshArgs(server).map((v) => `'${v.replaceAll("'", "'\\''")}'`).join(" ");
+  const script = `tell application "Terminal" to do script "ssh ${args.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+  const child = spawn("/usr/bin/osascript", ["-e", script], { detached: true, stdio: "ignore" });
+  child.on("error", (e) => void showToast({ style: Toast.Style.Failure, title: "Terminal açılamadı", message: e.message })); child.unref();
+}
+function RunCommand({ server }: { server: Server }) {
+  const { push } = useNavigation();
+  async function submit({ command }: { command: string }) {
+    const text = command.trim(); if (!text) return;
+    const ok = await confirmAlert({ title: "Uzak komutu çalıştır?", message: `${server.name} üzerinde çalışacak komut:\n\n${text}`, primaryAction: { title: "Çalıştır", style: Alert.ActionStyle.Destructive } });
+    if (!ok) return;
+    const args = sshArgs(server, text);
+    const child = spawn("/usr/bin/ssh", args, { stdio: ["ignore", "pipe", "pipe"] });
+    let output = "", error = "";
+    child.stdout.setEncoding("utf8").on("data", (d: string) => { output += d; });
+    child.stderr.setEncoding("utf8").on("data", (d: string) => { error += d; });
+    child.on("error", (e) => push(<Detail markdown={`SSH başlatılamadı\n\n${e.message}`} />));
+    child.on("close", (code) => push(<Detail markdown={`## ${server.name} · çıkış kodu ${code ?? "bilinmiyor"}\n\n\`\`\`text\n${(output || "(çıktı yok)").slice(0, 12000)}\n\`\`\`${error ? `\n\n### Hata çıktısı\n\n\`\`\`text\n${error.slice(0, 6000)}\n\`\`\`` : ""}`} />));
+  }
+  return <Form navigationTitle={`Komut · ${server.name}`} actions={<ActionPanel><Action.SubmitForm title="Komutu Gönder" icon={Icon.Terminal} onSubmit={submit} /></ActionPanel>}><Form.Description text={`SSH hedefi: ${server.username}@${server.host}:${server.port}. Çalıştırmadan önce onay ekranı gösterilir.`}/><Form.TextArea id="command" title="Komut" placeholder="uname -a" /></Form>;
+}
 export default function SSH() {
-  const [servers, setServers] = useState<Server[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [servers, setServers] = useState<Server[]>([]); const [loading, setLoading] = useState(true);
   async function refresh() { setServers(await getServers()); setLoading(false); }
   useEffect(() => { void refresh(); }, []);
-
-  async function deleteServer(server: Server) {
-    const confirmed = await confirmAlert({ title: `Delete ${server.name}?`, message: "This removes the saved connection details from Raycast.", primaryAction: { title: "Delete", style: Alert.ActionStyle.Destructive } });
-    if (!confirmed) return;
-    await removeServer(server.id);
-    await refresh();
-    await showToast({ style: Toast.Style.Success, title: "Server removed" });
-  }
-
-  return (
-    <List isLoading={loading} searchBarPlaceholder="Filter saved SSH servers...">
-      {servers.map((server) => (
-        <List.Item key={server.id} title={server.name} subtitle={`${server.username}@${server.host}:${server.port}`} icon="ssh-server.png" actions={
-          <ActionPanel>
-            <Action title="Connect in Terminal" icon="ssh-server.png" onAction={() => connect(server)} />
-            <Action title="Delete Server" icon={Icon.Trash} style={Action.Style.Destructive} onAction={() => void deleteServer(server)} />
-          </ActionPanel>
-        } />
-      ))}
-      {!loading && servers.length === 0 && <List.EmptyView title="No saved servers" description="Use “Add SSH Server” to create your first connection." icon={Icon.Terminal} />}
-    </List>
-  );
+  async function del(server: Server) { if (!await confirmAlert({ title: `${server.name} silinsin mi?`, primaryAction: { title: "Sil", style: Alert.ActionStyle.Destructive } })) return; await removeServer(server.id); await refresh(); }
+  return <List isLoading={loading} searchBarPlaceholder="Sunucu ara…">{servers.map((server) => <List.Item key={server.id} title={server.name} subtitle={`${server.username}@${server.host}:${server.port}`} icon="ssh-server.png" actions={<ActionPanel><Action title="Terminalde Bağlan" icon={Icon.Terminal} onAction={() => openTerminal(server)}/><Action.Push title="Komut Gönder" icon={Icon.Terminal} target={<RunCommand server={server}/>} /><Action title="Sunucuyu Sil" icon={Icon.Trash} style={Action.Style.Destructive} onAction={() => void del(server)}/></ActionPanel>}/>)}{!loading && !servers.length && <List.EmptyView title="Kayıtlı sunucu yok" description="Sunucu eklemek için Sunucu Ekle komutunu aç." icon={Icon.Terminal}/>}</List>;
 }
