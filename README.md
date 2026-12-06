@@ -154,5 +154,5 @@ Raycast builds one command from each top-level `src/<command-name>.tsx`, so thos
 
 ## Icons
 
-- `mdi:server` and `mdi:server-plus` from Iconify / Material Design Icons (Pictogrammers), Apache-2.0.
-- Sources: https://icon-sets.iconify.design/mdi/server/ and https://icon-sets.iconify.design/mdi/server-plus/
+- `mdi:console-network` (extension icon), `mdi:server` and `mdi:server-plus` from Iconify / Material Design Icons (Pictogrammers), Apache-2.0.
+- Sources: https://icon-sets.iconify.design/mdi/console-network/, https://icon-sets.iconify.design/mdi/server/ and https://icon-sets.iconify.design/mdi/server-plus/
