@@ -20,7 +20,8 @@ import {
   saveCommand,
   SavedCommand,
 } from "./commands-store";
-import { batchSshArgs, getServers, Server } from "./servers";
+import { batchSshArgs, Server, serverTarget } from "./servers";
+import { getAllServers } from "./ssh-config";
 import { openTerminal } from "./terminal";
 
 const RUN_TIMEOUT_MS = 60_000;
@@ -194,7 +195,7 @@ export function RunCommandForm({ server }: { server: Server }) {
       }
     >
       <Form.Description
-        text={`SSH target: ${server.username}@${server.host}:${server.port}. A confirmation is shown before running.`}
+        text={`SSH target: ${serverTarget(server)}. A confirmation is shown before running.`}
       />
       <Form.TextArea id="command" title="Command" placeholder="uname -a" />
     </Form>
@@ -265,7 +266,7 @@ function ServerPicker({ command }: { command: SavedCommand }) {
   const { push } = useNavigation();
   const [servers, setServers] = useState<Server[]>();
   useEffect(() => {
-    void getServers().then(setServers);
+    void getAllServers().then(setServers);
   }, []);
   return (
     <List
@@ -277,7 +278,7 @@ function ServerPicker({ command }: { command: SavedCommand }) {
         <List.Item
           key={server.id}
           title={server.name}
-          subtitle={`${server.username}@${server.host}:${server.port}`}
+          subtitle={`${serverTarget(server)}`}
           icon="ssh-server.png"
           actions={
             <ActionPanel>

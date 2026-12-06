@@ -22,6 +22,8 @@ export type Server = {
   port: number;
   identityFile?: string;
   publicKeyFile?: string;
+  /** Set for hosts read from ~/.ssh/config: ssh connects by this alias. */
+  alias?: string;
 };
 
 type Store = { version: 1; servers: Server[] };
@@ -123,13 +125,26 @@ export async function deleteKeyIfOwned(path?: string) {
 }
 
 export function sshArgs(server: Server, remoteCommand?: string, tty = false) {
-  const args = ["-p", String(server.port), "-o", "ConnectTimeout=10"];
-  if (server.identityFile)
-    args.push("-i", server.identityFile, "-o", "IdentitiesOnly=yes");
-  if (tty) args.push("-t");
-  args.push(`${server.username}@${server.host}`);
+  const args = ["-o", "ConnectTimeout=10"];
+  if (server.alias) {
+    // Port, user, keys and jump hosts come from ~/.ssh/config.
+    if (tty) args.push("-t");
+    args.push(server.alias);
+  } else {
+    args.push("-p", String(server.port));
+    if (server.identityFile)
+      args.push("-i", server.identityFile, "-o", "IdentitiesOnly=yes");
+    if (tty) args.push("-t");
+    args.push(`${server.username}@${server.host}`);
+  }
   if (remoteCommand) args.push(remoteCommand);
   return args;
+}
+
+/** user@host:port for display. */
+export function serverTarget(server: Server) {
+  const user = server.username ? `${server.username}@` : "";
+  return `${user}${server.host}:${server.port}`;
 }
 
 const CONTROL_DIR = join(DATA_DIR, "cm");

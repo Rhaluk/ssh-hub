@@ -32,6 +32,14 @@ Each server row shows **⌘L Commands** and **⌘R Resources** tags as a reminde
 - Keys are copied into `~/.ssh/raycast-manager/keys/` with safe permissions.
 - Editing a server keeps its current key unless you pick a new one.
 
+### SSH config hosts
+
+- Hosts from `~/.ssh/config` appear in the SSH list under **SSH Config**, next to your saved servers. `Include` files are followed (`*` and `?` in the file name).
+- Wildcard patterns (`Host *`, `Host *.example.com`, `!pattern`) and `Match` blocks are skipped.
+- Connections use `ssh <alias>`, so keys, `ProxyJump`, ports and every other option in your config apply.
+- Config hosts are read-only in the extension. Use **Open SSH Config** to edit the file.
+- Config hosts work with Connect, Resource Usage, saved commands and Send Command. Resource Usage and background runs need a key that does not ask for a passphrase.
+
 ### Quick connect
 
 - Search servers by name; Enter opens a new Terminal window running `ssh` with the saved settings (macOS Terminal).
@@ -111,6 +119,7 @@ npm run build   # compiles to dist/
 │   ├── save-command.tsx     # Save Command command
 │   ├── resources.tsx        # Live CPU/RAM/disk view over SSH
 │   ├── server-form.tsx      # Add/edit server form
+│   ├── ssh-config.ts        # ~/.ssh/config parser
 │   └── servers.ts           # File storage (servers.json + keys/)
 ├── package.json             # Extension manifest: commands, permissions, dependencies
 ├── tsconfig.json
