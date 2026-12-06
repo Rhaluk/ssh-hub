@@ -14,7 +14,7 @@ Find and connect to a server with a shortcut, run saved commands safely, and see
 
 - Add server profiles with a name, host, username, port, and optional key files.
 - Private keys are copied into `~/.ssh/raycast-manager` with restrictive permissions.
-- Public keys are optional. Connection details are kept in Raycast encrypted local storage.
+- Public keys are optional. Connection details are kept in `~/.ssh/raycast-manager/servers.json`.
 
 ### 2. Quick connect
 
@@ -51,7 +51,7 @@ The connection and terminal-opening flow will be verified separately on both ope
 ## Security and data storage
 
 - Private SSH keys are copied into `~/.ssh/raycast-manager` (`0700` directory, `0600` private key).
-- Server profiles are stored in Raycast's encrypted local storage.
+- Server profiles are stored in `~/.ssh/raycast-manager/servers.json` (`0600`), format `{ "version": 1, "servers": [...] }`. Keys go to `~/.ssh/raycast-manager/keys/`. Old Raycast LocalStorage data is migrated automatically on first run.
 - SSH passwords are not saved. OpenSSH prompts for key passphrases in Terminal.
 
 ## Roadmap
@@ -88,7 +88,8 @@ npm run build   # compiles to dist/
 ├── src/
 │   ├── ssh.tsx              # Saved server list and connect action
 │   ├── add-server.tsx       # Add server form
-│   └── servers.ts           # Encrypted local storage helpers
+│   ├── server-form.tsx      # Add/edit server form
+│   └── servers.ts           # File storage (servers.json + keys/)
 ├── package.json             # Extension manifest: commands, permissions, dependencies
 ├── tsconfig.json
 └── .eslintrc.json
