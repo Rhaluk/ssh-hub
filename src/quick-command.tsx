@@ -1,4 +1,4 @@
-import { SavedCommandList } from "./command-views";
+import { SavedCommandList } from "./views/command-views";
 
 export default function QuickCommand() {
   return <SavedCommandList />;

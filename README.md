@@ -10,6 +10,7 @@ Connect to saved SSH servers, run saved commands, and watch server resource usag
 | **Add Server** | Save a server: name, host, username, port, optional private and public key. |
 | **Quick Command** | List saved commands. Pick one, pick a server, confirm, see the result. |
 | **Save Command** | Save a command with a name for quick execution. |
+| **Run on Multiple Servers** | Run one command on many servers at once, see output live, grouped by result. |
 
 ## Shortcuts in the SSH list
 
@@ -19,6 +20,7 @@ Connect to saved SSH servers, run saved commands, and watch server resource usag
 | ⌘R | Resource usage (CPU, RAM, swap, disk, load, uptime, latency) |
 | ⌘L | Run a saved command on the selected server |
 | ⌘E | Edit server |
+| ⌘M | Run a command on multiple servers (this server preselected) |
 | ⌘N | Add server |
 | ⌘C | Copy the `ssh` command |
 
@@ -54,6 +56,15 @@ Each server row shows **⌘L Commands** and **⌘R Resources** tags as a reminde
   - **Continue in Terminal**: runs the command in Terminal, then keeps the session open in a login shell.
   - **Run Again** (⌘R), **Copy Output** (⌘C), **Save Command** (⌘S, for commands typed by hand).
 - Runs time out after 60 seconds. Output over 12,000 characters is truncated.
+
+### Run on multiple servers
+
+- Pick a command (type one or choose a saved command) and servers: tick **All servers** or choose some. Saved servers and `~/.ssh/config` hosts both work.
+- Also reachable with ⌘M from the SSH list (current server preselected) and from Quick Command (command prefilled).
+- Runs on up to 5 servers at a time. Output streams live into the detail pane of each server.
+- Results are grouped into categories: **Running**, **Failed** (non-zero exit, timeout, could not connect, stopped), and one **Output N** section for each distinct output. Servers that print the same output land in the same section, so differences stand out.
+- Actions: **Continue in Terminal** (on that server), **Copy Output** (⌘C), **Copy All Results** (⇧⌘C), **Stop All** (⌘.), **Run Again on All** (⌘R), **Run Again on Failed** (⇧⌘R).
+- A confirmation lists the servers and the command before anything runs. Same 60 second timeout per server.
 
 ### Resource view
 
@@ -107,24 +118,31 @@ npm run build   # compiles to dist/
 
 ```
 .
-├── assets/
-│   └── extension-icon.png   # 512x512 extension icon
+├── assets/                    # Extension and command icons
 ├── src/
-│   ├── ssh.tsx              # Saved server list and connect action
-│   ├── add-server.tsx       # Add server form
-│   ├── command-views.tsx    # Saved commands, run + result views
-│   ├── commands-store.ts    # commands.json storage
-│   ├── terminal.ts          # Open Terminal / continue in Terminal
-│   ├── quick-command.tsx    # Quick Command command
-│   ├── save-command.tsx     # Save Command command
-│   ├── resources.tsx        # Live CPU/RAM/disk view over SSH
-│   ├── server-form.tsx      # Add/edit server form
-│   ├── ssh-config.ts        # ~/.ssh/config parser
-│   └── servers.ts           # File storage (servers.json + keys/)
-├── package.json             # Extension manifest: commands, permissions, dependencies
+│   ├── ssh.tsx                # SSH: saved servers + SSH config hosts list
+│   ├── add-server.tsx         # Add Server
+│   ├── quick-command.tsx      # Quick Command
+│   ├── save-command.tsx       # Save Command
+│   ├── run-multi.tsx          # Run on Multiple Servers
+│   ├── views/                 # Screens shared by the commands
+│   │   ├── server-form.tsx    #   Add/edit server form
+│   │   ├── command-views.tsx  #   Saved commands, run + result views
+│   │   ├── multi-run.tsx      #   Multi-server form + live grouped results
+│   │   └── resources.tsx      #   Live CPU/RAM/disk view
+│   └── lib/                   # No UI
+│       ├── servers.ts         #   servers.json + keys/, SSH args
+│       ├── ssh-config.ts      #   ~/.ssh/config parser
+│       ├── commands-store.ts  #   commands.json
+│       ├── remote.ts          #   Non-interactive SSH run with live output
+│       └── terminal.ts        #   Open Terminal / continue in Terminal
+├── package.json               # Extension manifest
+├── CHANGELOG.md
 ├── tsconfig.json
 └── .eslintrc.json
 ```
+
+Raycast builds one command from each top-level `src/<command-name>.tsx`, so those files stay at the top of `src/`.
 
 ## Resources
 

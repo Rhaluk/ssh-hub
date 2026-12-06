@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Detail, Icon } from "@raycast/api";
 import { spawn } from "node:child_process";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Server, batchSshArgs, serverTarget } from "./servers";
+import { Server, batchSshArgs, serverTarget } from "../lib/servers";
 
 const REFRESH_MS = 15_000;
 const TIMEOUT_MS = 30_000;

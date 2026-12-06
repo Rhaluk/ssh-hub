@@ -16,12 +16,13 @@ import {
   Server,
   serverTarget,
   sshArgs,
-} from "./servers";
-import { getAllServers, SSH_CONFIG_FILE } from "./ssh-config";
-import { ResourceUsage } from "./resources";
-import { ServerForm } from "./server-form";
-import { RunCommandForm, SavedCommandList } from "./command-views";
-import { openTerminal } from "./terminal";
+} from "./lib/servers";
+import { getAllServers, SSH_CONFIG_FILE } from "./lib/ssh-config";
+import { ResourceUsage } from "./views/resources";
+import { ServerForm } from "./views/server-form";
+import { RunCommandForm, SavedCommandList } from "./views/command-views";
+import { openTerminal } from "./lib/terminal";
+import { MultiRunForm } from "./views/multi-run";
 
 export default function SSH() {
   const [servers, setServers] = useState<Server[]>([]);
@@ -109,6 +110,12 @@ export default function SSH() {
                         icon={Icon.List}
                         shortcut={{ modifiers: ["cmd"], key: "l" }}
                         target={<SavedCommandList server={server} />}
+                      />
+                      <Action.Push
+                        title="Run on Multiple Servers"
+                        icon={Icon.AppWindowGrid3x3}
+                        shortcut={{ modifiers: ["cmd"], key: "m" }}
+                        target={<MultiRunForm preselect={[server.id]} />}
                       />
                       <Action.Push
                         title="Send Command"

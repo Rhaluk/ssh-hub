@@ -4,6 +4,9 @@
   "title": "SSH Hub",
   "description": "Manage and connect to saved SSH servers.",
   "icon": "extension-icon.png",
+  "platforms": [
+    "macOS"
+  ],
   "author": "haluk_rahat",
   "categories": [
     "Productivity"
@@ -39,6 +42,13 @@
       "description": "Save a command for quick execution",
       "mode": "view",
       "icon": "server-add.png"
+    },
+    {
+      "name": "run-multi",
+      "title": "Run on Multiple Servers",
+      "description": "Run one command on many servers at once and compare the output",
+      "mode": "view",
+      "icon": "ssh-server.png"
     }
   ],
   "dependencies": {

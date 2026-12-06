@@ -12,61 +12,23 @@ import {
   Toast,
   useNavigation,
 } from "@raycast/api";
-import { spawn } from "node:child_process";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getCommands,
   removeCommand,
   saveCommand,
   SavedCommand,
-} from "./commands-store";
-import { batchSshArgs, Server, serverTarget } from "./servers";
-import { getAllServers } from "./ssh-config";
-import { openTerminal } from "./terminal";
-
-const RUN_TIMEOUT_MS = 60_000;
-const MAX_OUTPUT = 12_000;
-
-type RunResult = {
-  code: number | null;
-  output: string;
-  error: string;
-  ms: number;
-  timedOut: boolean;
-};
-
-function runRemote(
-  server: Server,
-  command: string,
-  signal: AbortSignal,
-): Promise<RunResult> {
-  return new Promise((resolve, reject) => {
-    const started = Date.now();
-    const child = spawn("/usr/bin/ssh", batchSshArgs(server, command), {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let output = "";
-    let error = "";
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
-    }, RUN_TIMEOUT_MS);
-    const abort = () => child.kill();
-    signal.addEventListener("abort", abort);
-    child.stdout.setEncoding("utf8").on("data", (d: string) => (output += d));
-    child.stderr.setEncoding("utf8").on("data", (d: string) => (error += d));
-    child.on("error", (e) => {
-      clearTimeout(timer);
-      reject(e);
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      resolve({ code, output, error, ms: Date.now() - started, timedOut });
-    });
-  });
-}
+} from "../lib/commands-store";
+import { Server, serverTarget } from "../lib/servers";
+import {
+  MAX_OUTPUT,
+  RUN_TIMEOUT_MS,
+  runRemote,
+  RunResult,
+} from "../lib/remote";
+import { getAllServers } from "../lib/ssh-config";
+import { openTerminal } from "../lib/terminal";
+import { MultiRunForm } from "./multi-run";
 
 export async function confirmRun(server: Server, command: string) {
   return confirmAlert({
@@ -376,6 +338,12 @@ export function SavedCommandList({ server }: { server?: Server }) {
                   onAction={() => void run(command)}
                 />
                 {add}
+                <Action.Push
+                  title="Run on Multiple Servers"
+                  icon={Icon.AppWindowGrid3x3}
+                  shortcut={{ modifiers: ["cmd"], key: "m" }}
+                  target={<MultiRunForm command={command.command} />}
+                />
                 <Action.Push
                   title="Edit Command"
                   icon={Icon.Pencil}

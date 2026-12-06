@@ -7,7 +7,12 @@ import {
   useNavigation,
 } from "@raycast/api";
 import { randomUUID } from "node:crypto";
-import { deleteKeyIfOwned, importKey, saveServer, Server } from "./servers";
+import {
+  deleteKeyIfOwned,
+  importKey,
+  saveServer,
+  Server,
+} from "../lib/servers";
 
 type Values = {
   name: string;
