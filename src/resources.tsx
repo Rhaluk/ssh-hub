@@ -1,17 +1,21 @@
 import { Action, ActionPanel, Detail, Icon } from "@raycast/api";
 import { spawn } from "node:child_process";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Server, sshArgs } from "./servers";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { DATA_DIR, Server, sshArgs } from "./servers";
+
+const CONTROL_DIR = join(DATA_DIR, "cm");
 
 const REFRESH_MS = 15_000;
-const TIMEOUT_MS = 20_000;
-const CPU_SAMPLE_MS = 1000;
+const TIMEOUT_MS = 30_000;
+const CPU_SAMPLE_MS = 500;
 
 // One SSH round trip. Linux only. Read-only commands.
 const REMOTE_SCRIPT = [
   "export LC_ALL=C",
   "head -n1 /proc/stat",
-  "sleep 1",
+  "sleep 0.5",
   "head -n1 /proc/stat",
   "echo '#mem'",
   "grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo",
@@ -94,9 +98,21 @@ function parse(output: string, elapsedMs: number): Metrics {
 
 function fetchMetrics(server: Server, signal: AbortSignal): Promise<Metrics> {
   return new Promise((resolve, reject) => {
+    mkdirSync(CONTROL_DIR, { recursive: true, mode: 0o700 });
     const started = Date.now();
     // BatchMode: never block on a password or passphrase prompt.
-    const args = ["-o", "BatchMode=yes", ...sshArgs(server, REMOTE_SCRIPT)];
+    // Reuse one SSH connection between refreshes: only the first call pays the handshake.
+    const args = [
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ControlMaster=auto",
+      "-o",
+      `ControlPath=${join(CONTROL_DIR, "%C")}`,
+      "-o",
+      "ControlPersist=120",
+      ...sshArgs(server, REMOTE_SCRIPT),
+    ];
     const child = spawn("/usr/bin/ssh", args, {
       stdio: ["ignore", "pipe", "pipe"],
     });

@@ -1,5 +1,6 @@
 import {
   Action,
+  Color,
   ActionPanel,
   Alert,
   confirmAlert,
@@ -144,19 +145,35 @@ export default function SSH() {
     await refresh();
   }
   return (
-    <List isLoading={loading} searchBarPlaceholder="Search servers…">
+    <List
+      isLoading={loading}
+      searchBarPlaceholder="Search servers… (Enter: connect · ⌘R: resource usage)"
+    >
       {servers.map((server) => (
         <List.Item
           key={server.id}
           title={server.name}
           subtitle={`${server.username}@${server.host}:${server.port}`}
           icon="ssh-server.png"
+          accessories={[
+            {
+              tag: { value: "⌘R Resources", color: Color.Blue },
+              tooltip:
+                "Press ⌘R to see live CPU, RAM and disk usage. Enter connects in Terminal.",
+            },
+          ]}
           actions={
             <ActionPanel>
               <Action
                 title="Connect in Terminal"
                 icon={Icon.Terminal}
                 onAction={() => void openTerminal(server)}
+              />
+              <Action.Push
+                title="Resource Usage"
+                icon={Icon.LineChart}
+                shortcut={{ modifiers: ["cmd"], key: "r" }}
+                target={<ResourceUsage server={server} />}
               />
               <Action.Push
                 title="Edit Server"
@@ -191,12 +208,6 @@ export default function SSH() {
                 icon={Icon.Plus}
                 shortcut={{ modifiers: ["cmd"], key: "n" }}
                 target={<ServerForm onSaved={() => void refresh()} />}
-              />
-              <Action.Push
-                title="Resource Usage"
-                icon={Icon.LineChart}
-                shortcut={{ modifiers: ["cmd"], key: "r" }}
-                target={<ResourceUsage server={server} />}
               />
               <Action
                 title="Open Data Folder"
