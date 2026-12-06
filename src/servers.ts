@@ -120,3 +120,12 @@ export async function importKey(
 export async function deleteKeyIfOwned(path?: string) {
   if (insideDataDir(path)) await rm(path!, { force: true });
 }
+
+export function sshArgs(server: Server, remoteCommand?: string) {
+  const args = ["-p", String(server.port), "-o", "ConnectTimeout=10"];
+  if (server.identityFile)
+    args.push("-i", server.identityFile, "-o", "IdentitiesOnly=yes");
+  args.push(`${server.username}@${server.host}`);
+  if (remoteCommand) args.push(remoteCommand);
+  return args;
+}

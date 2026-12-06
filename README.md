@@ -88,6 +88,7 @@ npm run build   # compiles to dist/
 ├── src/
 │   ├── ssh.tsx              # Saved server list and connect action
 │   ├── add-server.tsx       # Add server form
+│   ├── resources.tsx        # Live CPU/RAM/disk view over SSH
 │   ├── server-form.tsx      # Add/edit server form
 │   └── servers.ts           # File storage (servers.json + keys/)
 ├── package.json             # Extension manifest: commands, permissions, dependencies

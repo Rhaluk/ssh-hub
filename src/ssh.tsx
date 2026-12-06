@@ -15,17 +15,10 @@ import {
 } from "@raycast/api";
 import { spawn } from "node:child_process";
 import { useEffect, useState } from "react";
-import { DATA_DIR, getServers, removeServer, Server } from "./servers";
+import { DATA_DIR, getServers, removeServer, Server, sshArgs } from "./servers";
+import { ResourceUsage } from "./resources";
 import { ServerForm } from "./server-form";
 
-function sshArgs(server: Server, remoteCommand?: string) {
-  const args = ["-p", String(server.port), "-o", "ConnectTimeout=10"];
-  if (server.identityFile)
-    args.push("-i", server.identityFile, "-o", "IdentitiesOnly=yes");
-  args.push(`${server.username}@${server.host}`);
-  if (remoteCommand) args.push(remoteCommand);
-  return args;
-}
 function openTerminal(server: Server) {
   const args = sshArgs(server)
     .map((v) => `'${v.replaceAll("'", "'\\''")}'`)
@@ -40,7 +33,7 @@ function openTerminal(server: Server) {
     (e) =>
       void showToast({
         style: Toast.Style.Failure,
-        title: "Terminal açılamadı",
+        title: "Could not open Terminal",
         message: e.message,
       }),
   );
@@ -52,10 +45,10 @@ function RunCommand({ server }: { server: Server }) {
     const text = command.trim();
     if (!text) return;
     const ok = await confirmAlert({
-      title: "Uzak komutu çalıştır?",
-      message: `${server.name} üzerinde çalışacak komut:\n\n${text}`,
+      title: "Run remote command?",
+      message: `Command to run on ${server.name}:\n\n${text}`,
       primaryAction: {
-        title: "Çalıştır",
+        title: "Run",
         style: Alert.ActionStyle.Destructive,
       },
     });
@@ -73,23 +66,23 @@ function RunCommand({ server }: { server: Server }) {
       error += d;
     });
     child.on("error", (e) =>
-      push(<Detail markdown={`SSH başlatılamadı\n\n${e.message}`} />),
+      push(<Detail markdown={`Could not start SSH\n\n${e.message}`} />),
     );
     child.on("close", (code) =>
       push(
         <Detail
-          markdown={`## ${server.name} · çıkış kodu ${code ?? "bilinmiyor"}\n\n\`\`\`text\n${(output || "(çıktı yok)").slice(0, 12000)}\n\`\`\`${error ? `\n\n### Hata çıktısı\n\n\`\`\`text\n${error.slice(0, 6000)}\n\`\`\`` : ""}`}
+          markdown={`## ${server.name} · exit code ${code ?? "unknown"}\n\n\`\`\`text\n${(output || "(no output)").slice(0, 12000)}\n\`\`\`${error ? `\n\n### Error output\n\n\`\`\`text\n${error.slice(0, 6000)}\n\`\`\`` : ""}`}
         />,
       ),
     );
   }
   return (
     <Form
-      navigationTitle={`Komut · ${server.name}`}
+      navigationTitle={`Command · ${server.name}`}
       actions={
         <ActionPanel>
           <Action.SubmitForm
-            title="Komutu Gönder"
+            title="Send Command"
             icon={Icon.Terminal}
             onSubmit={submit}
           />
@@ -97,9 +90,9 @@ function RunCommand({ server }: { server: Server }) {
       }
     >
       <Form.Description
-        text={`SSH hedefi: ${server.username}@${server.host}:${server.port}. Çalıştırmadan önce onay ekranı gösterilir.`}
+        text={`SSH target: ${server.username}@${server.host}:${server.port}. A confirmation is shown before running.`}
       />
-      <Form.TextArea id="command" title="Komut" placeholder="uname -a" />
+      <Form.TextArea id="command" title="Command" placeholder="uname -a" />
     </Form>
   );
 }
@@ -116,8 +109,11 @@ export default function SSH() {
   async function del(server: Server) {
     if (
       !(await confirmAlert({
-        title: `${server.name} silinsin mi?`,
-        primaryAction: { title: "Sil", style: Alert.ActionStyle.Destructive },
+        title: `Delete ${server.name}?`,
+        primaryAction: {
+          title: "Delete",
+          style: Alert.ActionStyle.Destructive,
+        },
       }))
     )
       return;
@@ -125,7 +121,7 @@ export default function SSH() {
     await refresh();
   }
   return (
-    <List isLoading={loading} searchBarPlaceholder="Sunucu ara…">
+    <List isLoading={loading} searchBarPlaceholder="Search servers…">
       {servers.map((server) => (
         <List.Item
           key={server.id}
@@ -135,12 +131,12 @@ export default function SSH() {
           actions={
             <ActionPanel>
               <Action
-                title="Terminalde Bağlan"
+                title="Connect in Terminal"
                 icon={Icon.Terminal}
                 onAction={() => openTerminal(server)}
               />
               <Action.Push
-                title="Sunucuyu Düzenle"
+                title="Edit Server"
                 icon={Icon.Pencil}
                 shortcut={{ modifiers: ["cmd"], key: "e" }}
                 target={
@@ -148,12 +144,12 @@ export default function SSH() {
                 }
               />
               <Action.Push
-                title="Komut Gönder"
+                title="Send Command"
                 icon={Icon.Terminal}
                 target={<RunCommand server={server} />}
               />
               <Action
-                title="Ssh Komutunu Kopyala"
+                title="Copy Ssh Command"
                 icon={Icon.CopyClipboard}
                 shortcut={{ modifiers: ["cmd"], key: "c" }}
                 onAction={() =>
@@ -168,18 +164,24 @@ export default function SSH() {
                 }
               />
               <Action.Push
-                title="Sunucu Ekle"
+                title="Add Server"
                 icon={Icon.Plus}
                 shortcut={{ modifiers: ["cmd"], key: "n" }}
                 target={<ServerForm onSaved={() => void refresh()} />}
               />
+              <Action.Push
+                title="Resource Usage"
+                icon={Icon.LineChart}
+                shortcut={{ modifiers: ["cmd"], key: "r" }}
+                target={<ResourceUsage server={server} />}
+              />
               <Action
-                title="Veri Klasörünü Aç"
+                title="Open Data Folder"
                 icon={Icon.Folder}
                 onAction={() => void open(DATA_DIR)}
               />
               <Action
-                title="Sunucuyu Sil"
+                title="Delete Server"
                 icon={Icon.Trash}
                 style={Action.Style.Destructive}
                 onAction={() => void del(server)}
@@ -190,13 +192,13 @@ export default function SSH() {
       ))}
       {!loading && !servers.length && (
         <List.EmptyView
-          title="Kayıtlı sunucu yok"
-          description="Sunucu eklemek için ⌘N'e bas."
+          title="No saved servers"
+          description="Press ⌘N to add a server."
           icon={Icon.Terminal}
           actions={
             <ActionPanel>
               <Action.Push
-                title="Sunucu Ekle"
+                title="Add Server"
                 icon={Icon.Plus}
                 target={<ServerForm onSaved={() => void refresh()} />}
               />
