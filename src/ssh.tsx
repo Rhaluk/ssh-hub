@@ -12,32 +12,55 @@ import {
   Detail,
   Clipboard,
   open,
+  closeMainWindow,
 } from "@raycast/api";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
 import { useEffect, useState } from "react";
 import { DATA_DIR, getServers, removeServer, Server, sshArgs } from "./servers";
 import { ResourceUsage } from "./resources";
 import { ServerForm } from "./server-form";
 
-function openTerminal(server: Server) {
+const execFileAsync = promisify(execFile);
+
+async function openTerminal(server: Server) {
   const args = sshArgs(server)
     .map((v) => `'${v.replaceAll("'", "'\\''")}'`)
     .join(" ");
-  const script = `tell application "Terminal" to do script "ssh ${args.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
-  const child = spawn("/usr/bin/osascript", ["-e", script], {
-    detached: true,
-    stdio: "ignore",
-  });
-  child.on(
-    "error",
-    (e) =>
-      void showToast({
-        style: Toast.Style.Failure,
-        title: "Could not open Terminal",
-        message: e.message,
-      }),
-  );
-  child.unref();
+  const command = `ssh ${args}`.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  // If Terminal was not running, activate() opens an empty window. Reuse it.
+  const script = [
+    'set wasRunning to application "Terminal" is running',
+    'tell application "Terminal"',
+    "activate",
+    "if wasRunning then",
+    `do script "${command}"`,
+    "else",
+    "repeat 20 times",
+    "if (count of windows) > 0 then exit repeat",
+    "delay 0.1",
+    "end repeat",
+    "if (count of windows) > 0 then",
+    `do script "${command}" in front window`,
+    "else",
+    `do script "${command}"`,
+    "end if",
+    "end if",
+    "end tell",
+  ].join("\n");
+  try {
+    await execFileAsync("/usr/bin/osascript", ["-e", script], {
+      timeout: 15000,
+    });
+    await closeMainWindow();
+  } catch (e) {
+    const err = e as { stderr?: string; message: string };
+    await showToast({
+      style: Toast.Style.Failure,
+      title: "Could not open Terminal",
+      message: (err.stderr || err.message).trim().slice(0, 300),
+    });
+  }
 }
 function RunCommand({ server }: { server: Server }) {
   const { push } = useNavigation();
@@ -133,7 +156,7 @@ export default function SSH() {
               <Action
                 title="Connect in Terminal"
                 icon={Icon.Terminal}
-                onAction={() => openTerminal(server)}
+                onAction={() => void openTerminal(server)}
               />
               <Action.Push
                 title="Edit Server"
