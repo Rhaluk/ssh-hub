@@ -1,5 +1,6 @@
 import { LocalStorage } from "@raycast/api";
 import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import {
   chmod,
   copyFile,
@@ -121,11 +122,35 @@ export async function deleteKeyIfOwned(path?: string) {
   if (insideDataDir(path)) await rm(path!, { force: true });
 }
 
-export function sshArgs(server: Server, remoteCommand?: string) {
+export function sshArgs(server: Server, remoteCommand?: string, tty = false) {
   const args = ["-p", String(server.port), "-o", "ConnectTimeout=10"];
   if (server.identityFile)
     args.push("-i", server.identityFile, "-o", "IdentitiesOnly=yes");
+  if (tty) args.push("-t");
   args.push(`${server.username}@${server.host}`);
   if (remoteCommand) args.push(remoteCommand);
   return args;
+}
+
+const CONTROL_DIR = join(DATA_DIR, "cm");
+
+/**
+ * Non-interactive SSH args for background calls: never prompts, and reuses one
+ * connection for 120s so only the first call pays the handshake.
+ */
+export function batchSshArgs(server: Server, remoteCommand: string) {
+  mkdirSync(CONTROL_DIR, { recursive: true, mode: 0o700 });
+  return [
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "GSSAPIAuthentication=no",
+    "-o",
+    "ControlMaster=auto",
+    "-o",
+    `ControlPath=${join(CONTROL_DIR, "%C")}`,
+    "-o",
+    "ControlPersist=120",
+    ...sshArgs(server, remoteCommand),
+  ];
 }

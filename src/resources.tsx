@@ -1,11 +1,7 @@
 import { Action, ActionPanel, Detail, Icon } from "@raycast/api";
 import { spawn } from "node:child_process";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { DATA_DIR, Server, sshArgs } from "./servers";
-
-const CONTROL_DIR = join(DATA_DIR, "cm");
+import { Server, batchSshArgs } from "./servers";
 
 const REFRESH_MS = 15_000;
 const TIMEOUT_MS = 30_000;
@@ -98,21 +94,9 @@ function parse(output: string, elapsedMs: number): Metrics {
 
 function fetchMetrics(server: Server, signal: AbortSignal): Promise<Metrics> {
   return new Promise((resolve, reject) => {
-    mkdirSync(CONTROL_DIR, { recursive: true, mode: 0o700 });
     const started = Date.now();
     // BatchMode: never block on a password or passphrase prompt.
-    // Reuse one SSH connection between refreshes: only the first call pays the handshake.
-    const args = [
-      "-o",
-      "BatchMode=yes",
-      "-o",
-      "ControlMaster=auto",
-      "-o",
-      `ControlPath=${join(CONTROL_DIR, "%C")}`,
-      "-o",
-      "ControlPersist=120",
-      ...sshArgs(server, REMOTE_SCRIPT),
-    ];
+    const args = batchSshArgs(server, REMOTE_SCRIPT);
     const child = spawn("/usr/bin/ssh", args, {
       stdio: ["ignore", "pipe", "pipe"],
     });

@@ -48,6 +48,14 @@ Refreshes every 10–30 seconds while the view is open. The extension does not s
 
 The connection and terminal-opening flow will be verified separately on both operating systems. In the first phase, metrics are limited to Linux servers.
 
+## Saved commands
+
+- **Save Command** command (or ⌘N in Quick Command): name, command, and an optional server. Stored in `~/.ssh/raycast-manager/commands.json`.
+- **Quick Command** command: pick a saved command, pick a server if it is not bound to one, confirm, and see the output and exit code in Raycast.
+- In the SSH list: ⌘L lists the saved commands for that server.
+- Result view: **Continue in Terminal** (runs the command, then keeps the session open), **Run Again** (⌘R), **Copy Output** (⌘C), **Save Command** (⌘S).
+- Background runs never prompt: keys with a passphrase need `ssh-add`, or use Continue in Terminal.
+
 ## Security and data storage
 
 - Private SSH keys are copied into `~/.ssh/raycast-manager` (`0700` directory, `0600` private key).
@@ -88,6 +96,11 @@ npm run build   # compiles to dist/
 ├── src/
 │   ├── ssh.tsx              # Saved server list and connect action
 │   ├── add-server.tsx       # Add server form
+│   ├── command-views.tsx    # Saved commands, run + result views
+│   ├── commands-store.ts    # commands.json storage
+│   ├── terminal.ts          # Open Terminal / continue in Terminal
+│   ├── quick-command.tsx    # Quick Command command
+│   ├── save-command.tsx     # Save Command command
 │   ├── resources.tsx        # Live CPU/RAM/disk view over SSH
 │   ├── server-form.tsx      # Add/edit server form
 │   └── servers.ts           # File storage (servers.json + keys/)

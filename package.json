@@ -24,6 +24,21 @@
       "description": "Save an SSH server",
       "mode": "view",
       "icon": "server-add.png"
+    },
+    {
+      "name": "quick-command",
+      "title": "Quick Command",
+      "subtitle": "Saved Commands",
+      "description": "Run a saved command on a server and see the result",
+      "mode": "view",
+      "icon": "ssh-server.png"
+    },
+    {
+      "name": "save-command",
+      "title": "Save Command",
+      "description": "Save a command for quick execution",
+      "mode": "view",
+      "icon": "server-add.png"
     }
   ],
   "dependencies": {
