@@ -162,9 +162,7 @@ export function CommandResult({
               title="Save Command"
               icon={Icon.SaveDocument}
               shortcut={{ modifiers: ["cmd"], key: "s" }}
-              target={
-                <SavedCommandForm initial={{ command, serverId: server.id }} />
-              }
+              target={<SavedCommandForm initial={{ command }} />}
             />
           )}
         </ActionPanel>
@@ -203,8 +201,6 @@ export function RunCommandForm({ server }: { server: Server }) {
   );
 }
 
-const ALL_SERVERS = "all";
-
 /** Add or edit a saved command. */
 export function SavedCommandForm({
   initial,
@@ -214,16 +210,8 @@ export function SavedCommandForm({
   onSaved?: () => void;
 }) {
   const { pop } = useNavigation();
-  const [servers, setServers] = useState<Server[]>([]);
-  useEffect(() => {
-    void getServers().then(setServers);
-  }, []);
 
-  async function submit(values: {
-    name: string;
-    command: string;
-    serverId: string;
-  }) {
+  async function submit(values: { name: string; command: string }) {
     const name = values.name.trim();
     const command = values.command.trim();
     if (!name || !command) {
@@ -237,7 +225,6 @@ export function SavedCommandForm({
       id: initial?.id,
       name,
       command,
-      ...(values.serverId !== ALL_SERVERS ? { serverId: values.serverId } : {}),
     });
     await showToast({ style: Toast.Style.Success, title: "Command saved" });
     onSaved?.();
@@ -269,17 +256,7 @@ export function SavedCommandForm({
         placeholder="df -h"
         defaultValue={initial?.command}
       />
-      <Form.Dropdown
-        id="serverId"
-        title="Server"
-        defaultValue={initial?.serverId ?? ALL_SERVERS}
-      >
-        <Form.Dropdown.Item value={ALL_SERVERS} title="All servers" />
-        {servers.map((s) => (
-          <Form.Dropdown.Item key={s.id} value={s.id} title={s.name} />
-        ))}
-      </Form.Dropdown>
-      <Form.Description text="Saved to ~/.ssh/raycast-manager/commands.json. Commands that need a server are asked for it when you run them." />
+      <Form.Description text="Saved to ~/.ssh/raycast-manager/commands.json. You choose the server when you run a command." />
     </Form>
   );
 }
@@ -326,33 +303,27 @@ function ServerPicker({ command }: { command: SavedCommand }) {
   );
 }
 
-/** Saved commands. With `server`, only commands for that server (or all) are listed and run there. */
+/** Saved commands. With `server`, a command runs there directly; otherwise you pick a server. */
 export function SavedCommandList({ server }: { server?: Server }) {
   const { push } = useNavigation();
   const [commands, setCommands] = useState<SavedCommand[]>();
-  const [servers, setServers] = useState<Server[]>([]);
 
   const refresh = useCallback(async () => {
-    const [c, s] = await Promise.all([getCommands(), getServers()]);
-    setCommands(
-      server ? c.filter((x) => !x.serverId || x.serverId === server.id) : c,
-    );
-    setServers(s);
-  }, [server]);
+    setCommands(await getCommands());
+  }, []);
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   async function run(command: SavedCommand) {
-    const target = server ?? servers.find((s) => s.id === command.serverId);
-    if (!target) {
+    if (!server) {
       push(<ServerPicker command={command} />);
       return;
     }
-    if (await confirmRun(target, command.command))
+    if (await confirmRun(server, command.command))
       push(
         <CommandResult
-          server={target}
+          server={server}
           command={command.command}
           name={command.name}
         />,
@@ -379,12 +350,7 @@ export function SavedCommandList({ server }: { server?: Server }) {
       title="Save Command"
       icon={Icon.Plus}
       shortcut={{ modifiers: ["cmd"], key: "n" }}
-      target={
-        <SavedCommandForm
-          initial={{ serverId: server?.id }}
-          onSaved={() => void refresh()}
-        />
-      }
+      target={<SavedCommandForm onSaved={() => void refresh()} />}
     />
   );
 
@@ -395,26 +361,16 @@ export function SavedCommandList({ server }: { server?: Server }) {
       searchBarPlaceholder="Search saved commands…"
     >
       {commands?.map((command) => {
-        const bound = servers.find((s) => s.id === command.serverId);
         return (
           <List.Item
             key={command.id}
             title={command.name}
             subtitle={command.command.split("\n")[0]}
             icon={Icon.Terminal}
-            accessories={[
-              {
-                text:
-                  bound?.name ??
-                  (command.serverId ? "Missing server" : "All servers"),
-              },
-            ]}
             actions={
               <ActionPanel>
                 <Action
-                  title={
-                    server || bound ? "Run Command" : "Choose Server and Run"
-                  }
+                  title={server ? "Run Command" : "Choose Server and Run"}
                   icon={Icon.Play}
                   onAction={() => void run(command)}
                 />

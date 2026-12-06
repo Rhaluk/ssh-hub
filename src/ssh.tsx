@@ -43,7 +43,7 @@ export default function SSH() {
   return (
     <List
       isLoading={loading}
-      searchBarPlaceholder="Search servers… (Enter: connect · ⌘R: resource usage)"
+      searchBarPlaceholder="Search servers… (Enter: connect · ⌘R: resources · ⌘L: commands)"
     >
       {servers.map((server) => (
         <List.Item
@@ -52,6 +52,11 @@ export default function SSH() {
           subtitle={`${server.username}@${server.host}:${server.port}`}
           icon="ssh-server.png"
           accessories={[
+            {
+              tag: { value: "⌘L Commands", color: Color.Green },
+              tooltip:
+                "Press ⌘L to pick a saved command and run it on this server.",
+            },
             {
               tag: { value: "⌘R Resources", color: Color.Blue },
               tooltip:
@@ -80,7 +85,7 @@ export default function SSH() {
                 }
               />
               <Action.Push
-                title="Saved Commands"
+                title="Run Saved Command"
                 icon={Icon.List}
                 shortcut={{ modifiers: ["cmd"], key: "l" }}
                 target={<SavedCommandList server={server} />}

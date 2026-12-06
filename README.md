@@ -1,79 +1,87 @@
 # SSH Hub – Raycast Extension
 
-A Raycast extension to quickly connect to servers over SSH, run saved commands, and view basic resource status.
+Connect to saved SSH servers, run saved commands, and watch server resource usage without leaving Raycast.
 
-> **Status:** Phase 1 implementation in progress.
+## Commands
 
-## Goal
+| Command | What it does |
+| ------- | ------------ |
+| **SSH** | List saved servers. Enter connects in Terminal. |
+| **Add Server** | Save a server: name, host, username, port, optional private and public key. |
+| **Quick Command** | List saved commands. Pick one, pick a server, confirm, see the result. |
+| **Save Command** | Save a command with a name for quick execution. |
 
-Find and connect to a server with a shortcut, run saved commands safely, and see basic resource status.
+## Shortcuts in the SSH list
+
+| Shortcut | Action |
+| -------- | ------ |
+| Enter | Connect in Terminal |
+| ⌘R | Resource usage (CPU, RAM, swap, disk, load, uptime, latency) |
+| ⌘L | Run a saved command on the selected server |
+| ⌘E | Edit server |
+| ⌘N | Add server |
+| ⌘C | Copy the `ssh` command |
+
+Each server row shows **⌘L Commands** and **⌘R Resources** tags as a reminder.
 
 ## Features
 
-### 1. Server profiles
+### Server profiles
 
-- Add server profiles with a name, host, username, port, and optional key files.
-- Private keys are copied into `~/.ssh/raycast-manager` with restrictive permissions.
-- Public keys are optional. Connection details are kept in `~/.ssh/raycast-manager/servers.json`.
+- Name, host, username, port, optional private and public key.
+- Keys are copied into `~/.ssh/raycast-manager/keys/` with safe permissions.
+- Editing a server keeps its current key unless you pick a new one.
 
-### 2. Quick connect
+### Quick connect
 
-- Search servers by name in Raycast.
-- The "Open in Terminal" action opens your system terminal:
-- macOS: Terminal
-  - Windows: Windows Terminal
+- Search servers by name; Enter opens a new Terminal window running `ssh` with the saved settings (macOS Terminal).
+- An open SSH session cannot be moved from one app to another. If the server runs `tmux`, you can resume your work there.
 
-> **Note:** An open SSH session cannot be moved from one app to another. The extension opens a new connection with the same settings. If the server runs `tmux`, you can resume your work there.
+### Saved commands
 
-### 3. Saved commands
+- **Save Command** takes a name and a command. Commands are not tied to a server: you choose the server when you run one.
+- From **Quick Command**: pick a command, then a server. From the SSH list: ⌘L runs the chosen command on that server directly.
+- The command and target are shown and must be confirmed before running.
+- The result view shows output, exit code and run time, with these actions:
+  - **Continue in Terminal**: runs the command in Terminal, then keeps the session open in a login shell.
+  - **Run Again** (⌘R), **Copy Output** (⌘C), **Save Command** (⌘S, for commands typed by hand).
+- Runs time out after 60 seconds. Output over 12,000 characters is truncated.
 
-- Give commands short names, e.g. `disk`, `logs`, `restart`.
-- Required values are prompted for before running.
-- The command to be run is shown and must be confirmed.
-- Output and exit code are displayed.
+### Resource view
 
-### 4. Resource view
+Linux servers only. Shows CPU, RAM, swap, disk `/`, load average, uptime, OS and latency. Refreshes every 15 seconds while the view is open, using one read-only SSH call per refresh.
 
-Linux servers only:
+### Background SSH calls
 
-- Online status
-- CPU usage
-- System RAM
-- Disk usage
-- Connection latency
+Resource view and command runs never prompt (`BatchMode=yes`) and reuse one SSH connection for 120 seconds (`ControlMaster`), so only the first call pays the handshake. Keys with a passphrase must be loaded into `ssh-agent` (`ssh-add`), or use **Connect in Terminal** / **Continue in Terminal**.
 
-Refreshes every 10–30 seconds while the view is open. The extension does not send continuous or unbounded requests to servers.
+## Data and security
 
-### 5. macOS and Windows support
+Everything lives in `~/.ssh/raycast-manager/` (directory `0700`):
 
-The connection and terminal-opening flow will be verified separately on both operating systems. In the first phase, metrics are limited to Linux servers.
+| Path | Content |
+| ---- | ------- |
+| `servers.json` | Servers, `{ "version": 1, "servers": [...] }` (`0600`) |
+| `commands.json` | Saved commands, `{ "version": 1, "commands": [...] }` (`0600`) |
+| `keys/` | Copied private keys (`0600`) and public keys (`0644`) |
+| `cm/` | Temporary SSH connection sockets |
 
-## Saved commands
-
-- **Save Command** command (or ⌘N in Quick Command): name, command, and an optional server. Stored in `~/.ssh/raycast-manager/commands.json`.
-- **Quick Command** command: pick a saved command, pick a server if it is not bound to one, confirm, and see the output and exit code in Raycast.
-- In the SSH list: ⌘L lists the saved commands for that server.
-- Result view: **Continue in Terminal** (runs the command, then keeps the session open), **Run Again** (⌘R), **Copy Output** (⌘C), **Save Command** (⌘S).
-- Background runs never prompt: keys with a passphrase need `ssh-add`, or use Continue in Terminal.
-
-## Security and data storage
-
-- Private SSH keys are copied into `~/.ssh/raycast-manager` (`0700` directory, `0600` private key).
-- Server profiles are stored in `~/.ssh/raycast-manager/servers.json` (`0600`), format `{ "version": 1, "servers": [...] }`. Keys go to `~/.ssh/raycast-manager/keys/`. Old Raycast LocalStorage data is migrated automatically on first run.
-- SSH passwords are not saved. OpenSSH prompts for key passphrases in Terminal.
+- Deleting a server also deletes its copied key files, unless another server uses them.
+- Data from older versions (Raycast LocalStorage) is migrated to `servers.json` on first run.
+- SSH passwords are never saved. OpenSSH asks for key passphrases in Terminal.
 
 ## Roadmap
 
-| Phase | Scope |
-| ----- | ----- |
-| 1 | Add server profiles, search, open in Terminal (macOS) |
-| 2 | CPU, RAM, and disk metrics on Linux servers; offline and failed-connection states |
-| 3 | Named commands, variable fields, preview before run, output display |
-| 4 | History graphs, alerts, GPU metrics, remote macOS/Windows metrics (if requested) |
+| Phase | Scope | Status |
+| ----- | ----- | ------ |
+| 1 | Server profiles, search, open in Terminal (macOS) | Done |
+| 2 | CPU, RAM, disk metrics on Linux servers, failed-connection state | Done |
+| 3 | Saved commands, confirmation, output display, continue in Terminal | Done |
+| 4 | Command variables, history graphs, alerts, GPU metrics, Windows Terminal | Planned |
 
 ## Requirements
 
-- [Raycast](https://www.raycast.com/) 1.26.0 or later
+- [Raycast](https://www.raycast.com/) 1.26.0 or later (macOS)
 - Node.js 20.15 or later
 - npm 7 or later
 - OpenSSH client (`ssh`) and a `~/.ssh/config` file

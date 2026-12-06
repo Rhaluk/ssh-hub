@@ -3,12 +3,10 @@ import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { DATA_DIR } from "./servers";
 import { join } from "node:path";
 
-/** serverId unset = available on every server. */
 export type SavedCommand = {
   id: string;
   name: string;
   command: string;
-  serverId?: string;
 };
 
 type Store = { version: 1; commands: SavedCommand[] };
@@ -29,7 +27,9 @@ export async function getCommands(): Promise<SavedCommand[]> {
     const data = JSON.parse(
       await readFile(COMMANDS_FILE, "utf8"),
     ) as Partial<Store>;
-    return Array.isArray(data.commands) ? data.commands : [];
+    return Array.isArray(data.commands)
+      ? data.commands.map(({ id, name, command }) => ({ id, name, command }))
+      : [];
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw e;
